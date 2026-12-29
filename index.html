@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blind Test du Nouvel An</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 55%, #030712 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #fb7185 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .buzz-btn {
+      transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      touch-action: manipulation;
+    }
+    .buzz-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); }
+      70% { box-shadow: 0 0 0 22px rgba(251, 191, 36, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+    }
+    .pulse-ring {
+      animation: pulse-ring 1.6s infinite;
+    }
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9998] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-2"></div>
+
+  <!-- Hidden Audio Player (Blind 10s Deezer preview) -->
+  <audio id="blind-audio" preload="none" class="hidden"></audio>
+
+  <!-- Modale QR Code plein écran -->
+  <div id="qr-modal" onclick="if (event.target === this) window.app.closeQRModal()"
+    class="hidden fixed inset-0 z-[9990] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 sm:p-8 flex flex-col items-center gap-4 max-w-sm w-full text-center border-amber-400/40 shadow-2xl">
+      <div class="text-xs uppercase tracking-widest text-amber-300 font-bold">Scanne pour rejoindre</div>
+      <div class="bg-white p-4 rounded-2xl shadow-xl">
+        <div id="qr-modal-canvas" class="w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center"></div>
+      </div>
+      <div>
+        <div class="text-[11px] uppercase tracking-widest text-slate-400 font-bold">Code de la salle</div>
+        <div id="qr-modal-code" class="text-4xl font-black tracking-[0.25em] text-amber-300">----</div>
+      </div>
+      <div id="qr-modal-url-info" class="w-full text-[11px] text-slate-400 break-all bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2"></div>
+      <button onclick="window.app.copyJoinUrl()"
+        class="w-full py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs">
+        📋 Copier le lien d'invitation
+      </button>
+      <button onclick="window.app.closeQRModal()"
+        class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">
+        Fermer
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ÉCRAN 1 : ACCUEIL ==================== -->
+  <main id="screen-home" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl">
+      <header class="text-center mb-8 sm:mb-10">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass text-amber-300 text-xs sm:text-sm font-semibold mb-4">
+          <span>🥂 Édition Spéciale Nouvel An</span>
+          <span>•</span>
+          <span>6 manches × 15 titres</span>
+          <span>•</span>
+          <span>Extraits 10s</span>
+        </div>
+        <h1 class="text-4xl sm:text-6xl font-black tracking-tight mb-3">
+          <span class="gold-gradient">Blind Test Live</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-lg max-w-2xl mx-auto">
+          Un seul téléphone par équipe, un écran TV/PC partagé et un Maître du Jeu qui peut jouer sans jamais voir les titres !
+        </p>
+      </header>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Carte Créer une salle (MJ) -->
+        <section class="glass rounded-3xl p-6 flex flex-col justify-between shadow-2xl border-amber-400/20">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-2xl mb-4">🎙️</div>
+            <h2 class="text-xl font-extrabold mb-2">Maître du Jeu</h2>
+            <p class="text-sm text-slate-400 mb-4">
+              Crée une nouvelle salle, lance les extraits Deezer à l'aveugle (10s) et joue aussi avec ton équipe.
+            </p>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nom de ton équipe (MJ)</label>
+            <input id="home-mj-team-name" type="text" maxlength="24" placeholder="Ex: Les Champions" value="Équipe MJ"
+              class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400 mb-4" />
+          </div>
+          <button onclick="window.app.createRoom(true)"
+            class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 transition">
+            ✨ Créer une salle (MJ)
+          </button>
+        </section>
+
+        <!-- Carte Rejoindre Équipe (Téléphone) -->
+        <section class="glass rounded-3xl p-6 flex flex-col justify-between shadow-2xl border-indigo-400/20">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-2xl mb-4">📱</div>
+            <h2 class="text-xl font-extrabold mb-2">Équipe (Téléphone)</h2>
+            <p class="text-sm text-slate-400 mb-4">
+              1 téléphone par équipe. Entre le code à 4 caractères affiché sur la TV (ou scanne le QR code).
+            </p>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Code de la salle</label>
+            <input id="home-code-input" type="text" maxlength="6" placeholder="EX: AB12"
+              class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-center tracking-[0.25em] uppercase font-black text-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-400 mb-4" />
+          </div>
+          <button onclick="window.app.joinRoomByCode('player')"
+            class="w-full py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-sm shadow-lg transition">
+            🚀 Rejoindre avec mon équipe
+          </button>
+        </section>
+
+        <!-- Carte Écran Commun (TV/PC) -->
+        <section class="glass rounded-3xl p-6 flex flex-col justify-between shadow-2xl border-emerald-400/20">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-2xl mb-4">📺</div>
+            <h2 class="text-xl font-extrabold mb-2">Écran Commun (TV/PC)</h2>
+            <p class="text-sm text-slate-400 mb-4">
+              Projette le QR code, les scores en direct, le buzzer actif, le chrono de 10s et le podium final.
+            </p>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Code de la salle</label>
+            <input id="home-tv-code" type="text" maxlength="6" placeholder="EX: AB12"
+              class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-center tracking-[0.25em] uppercase font-black text-lg text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 mb-4" />
+          </div>
+          <button onclick="window.app.joinRoomByCode('tv')"
+            class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
+            📺 Ouvrir l'écran TV
+          </button>
+        </section>
+      </div>
+
+      <p id="firebase-status" class="text-center text-xs text-slate-500 mt-6">Initialisation de la synchronisation temps réel…</p>
+    </div>
+  </main>
+
+  <!-- ==================== ÉCRAN 2 : ÉCRAN COMMUN (PC / TV) ==================== -->
+  <section id="screen-tv" class="hidden min-h-screen flex-col p-4 sm:p-6 gap-4 max-w-7xl mx-auto w-full">
+    <header class="glass rounded-3xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button onclick="window.app.goHome()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">← Accueil</button>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black gold-gradient">Blind Test du Nouvel An</h1>
+          <p id="tv-round-label" class="text-xs sm:text-sm text-slate-300 font-semibold">Manche 1 • Decades</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Code salle</div>
+          <div id="tv-room-code" class="text-2xl sm:text-3xl font-black tracking-[0.2em] text-amber-300">----</div>
+        </div>
+        <button type="button" onclick="window.app.openQRModal()" title="Agrandir le QR code"
+          class="bg-white p-2 rounded-2xl shadow-lg hover:scale-105 transition cursor-pointer">
+          <div id="tv-qrcode" class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center"></div>
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1">
+      <!-- Zone centrale TV : Chrono, Buzz actif, Révélation -->
+      <div class="lg:col-span-2 flex flex-col gap-4">
+        <div class="glass rounded-3xl p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <span id="tv-track-number" class="text-sm font-black text-amber-300">Morceau 1 / 15</span>
+            <span id="tv-buzzer-status" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">🔒 Buzzer fermé</span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div id="tv-timer" class="text-5xl sm:text-6xl font-black text-white w-20 text-center">10</div>
+            <div class="flex-1 h-4 rounded-full bg-slate-800 overflow-hidden">
+              <div id="tv-timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div id="tv-buzz-banner" class="rounded-2xl bg-slate-900/80 border border-slate-700/60 p-6 text-center">
+            <p class="text-slate-400 text-sm">En attente du prochain extrait…</p>
+          </div>
+
+          <div id="tv-reveal-box" class="hidden rounded-2xl bg-amber-400/15 border border-amber-400/50 p-5 text-center">
+            <div class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">Réponse</div>
+            <div id="tv-reveal-title" class="text-2xl sm:text-3xl font-black text-white"></div>
+            <div id="tv-reveal-artist" class="text-sm sm:text-base text-amber-200 mt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Classement TV -->
+      <aside class="glass rounded-3xl p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-black">🏆 Classement</h2>
+          <span id="tv-team-count" class="text-xs font-bold text-slate-400">0 équipe</span>
+        </div>
+        <div id="tv-scoreboard" class="flex flex-col gap-2.5 flex-1"></div>
+      </aside>
+    </div>
+
+    <!-- Podium final TV -->
+    <div id="tv-podium-overlay" class="hidden fixed inset-0 z-[9980] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center border-amber-400/50 shadow-2xl flex flex-col gap-5">
+        <div class="text-4xl">🏆</div>
+        <h2 class="text-3xl font-black gold-gradient">Podium Final !</h2>
+        <div id="tv-podium-list" class="flex flex-col gap-2.5 text-left"></div>
+        <button onclick="window.app.reopenGame()" class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">
+          Retour au jeu
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 3 : MAÎTRE DU JEU (MJ) ==================== -->
+  <section id="screen-mj" class="hidden min-h-screen p-4 sm:p-6 max-w-7xl mx-auto w-full">
+    <header class="glass rounded-3xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 mb-4">
+      <div class="flex items-center gap-3">
+        <button onclick="window.app.goHome()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">← Accueil</button>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black gold-gradient">Régie Maître du Jeu</h1>
+          <p class="text-xs text-slate-400">Salle <span id="mj-room-code" class="text-amber-300 font-black tracking-widest">----</span></p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="mj-nospoil-btn" onclick="window.app.toggleMjNoSpoil()"
+          class="px-3 py-2 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-xs font-bold">
+          🙈 Titres masqués (ON)
+        </button>
+        <button onclick="window.app.openTVPopup()"
+          class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">
+          📺 Ouvrir Écran TV
+        </button>
+        <button onclick="window.app.finishGame()"
+          class="px-3 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">
+          🏆 Podium final
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Colonne gauche : Lecteur à l'aveugle + Contrôles Buzz + MJ Joueur -->
+      <div class="lg:col-span-2 flex flex-col gap-4">
+        <!-- Sélecteur de manche -->
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-extrabold text-slate-200">1. Manche</h2>
+            <span id="mj-current-track-badge" class="text-xs font-bold text-amber-300">Morceau 1 / 15</span>
+          </div>
+          <div id="mj-rounds-tabs" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+        </div>
+
+        <!-- Lecteur audio aveugle 10s -->
+        <div class="glass rounded-3xl p-5 border-amber-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-black">🎧 Lecteur audio à l'aveugle (10s)</h2>
+              <p id="mj-track-display" class="text-xs text-slate-400 mt-0.5">Titre masqué — lance l'extrait pour deviner !</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="window.app.prevTrack()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">◀</button>
+              <button onclick="window.app.nextTrack()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">▶</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <button id="mj-play-btn" onclick="window.app.playCurrentPreview()"
+              class="flex-1 min-w-[160px] py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 transition">
+              🎵 Lancer l'extrait (10s)
+            </button>
+            <button onclick="window.app.stopPreview()"
+              class="px-4 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm">
+              ■ Stop
+            </button>
+            <button onclick="window.app.toggleBuzzer()" id="mj-buzz-toggle-btn"
+              class="px-4 py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">
+              🔔 Ouvrir Buzzer
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="window.app.liftAntiRebuzz()"
+              class="px-3 py-2 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-xs font-bold">
+              🔓 Lever anti-rebuzz
+            </button>
+            <button onclick="window.app.revealAnswer()"
+              class="px-3 py-2 rounded-xl bg-amber-500/20 text-amber-200 border border-amber-400/30 text-xs font-bold">
+              👁️ Révéler la réponse (TV)
+            </button>
+            <a id="mj-deezer-link" href="#" target="_blank" rel="noopener noreferrer"
+              class="hidden px-3 py-2 rounded-xl bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/30 text-xs font-bold">
+              Deezer ↗
+            </a>
+          </div>
+          <p id="mj-audio-status" class="text-[11px] text-slate-400 mt-3"></p>
+        </div>
+
+        <!-- Espace MJ Joueur (Nom + Réponse écrite + Buzz) -->
+        <div class="glass rounded-3xl p-5 border-indigo-400/30">
+          <h2 class="text-sm font-black text-indigo-300 mb-3">🙋‍♂️ Mon espace MJ Joueur</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nom de mon équipe MJ</label>
+              <div class="flex gap-2">
+                <input id="mj-team-name-input" type="text" maxlength="24" placeholder="Équipe MJ"
+                  class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+                <button onclick="window.app.saveMjTeamName()" class="px-3 py-2 rounded-xl bg-indigo-500 text-white text-xs font-bold">OK</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Ma réponse écrite (non spoil)</label>
+              <div class="flex gap-2">
+                <input id="mj-answer-input" type="text" maxlength="80" placeholder="Titre / Artiste…"
+                  class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                <button onclick="window.app.buzzAsMJ()" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">🔔 Buzz</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gestion du buzz actif -->
+        <div id="mj-buzz-panel" class="glass rounded-3xl p-5">
+          <h2 class="text-sm font-extrabold mb-2">⚡ Buzzer en direct</h2>
+          <div id="mj-buzz-content" class="text-sm text-slate-400">Aucune équipe n'a buzzé.</div>
+        </div>
+
+        <!-- Grille des 15 morceaux -->
+        <div class="glass rounded-3xl p-4">
+          <h2 class="text-sm font-extrabold mb-3">Morceaux de la manche (15 titres)</h2>
+          <div id="mj-tracks-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Scores & QR -->
+      <aside class="flex flex-col gap-4">
+        <div class="glass rounded-3xl p-4 flex items-center gap-4">
+          <button type="button" onclick="window.app.openQRModal()" title="Agrandir le QR code"
+            class="bg-white p-2 rounded-2xl shrink-0 hover:scale-105 transition cursor-pointer shadow-lg">
+            <div id="mj-qrcode" class="w-24 h-24 flex items-center justify-center"></div>
+          </button>
+          <div class="min-w-0">
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Inviter les équipes</div>
+            <div id="mj-room-code-big" class="text-2xl font-black text-amber-300 tracking-[0.2em]">----</div>
+            <div class="text-[11px] text-slate-400">Clique sur le QR code pour l’agrandir</div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-4 flex-1">
+          <h2 class="text-sm font-extrabold mb-3">🏆 Scores des équipes</h2>
+          <div id="mj-scoreboard" class="flex flex-col gap-2.5"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== ÉCRAN 4 : JOUEUR (1 TÉLÉPHONE / ÉQUIPE) ==================== -->
+  <section id="screen-player" class="hidden min-h-screen p-4 max-w-md mx-auto w-full flex flex-col gap-4">
+    <header class="flex items-center justify-between">
+      <button onclick="window.app.goHome()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold">← Quitter</button>
+      <div class="text-xs font-bold text-slate-300">Salle <span id="player-room-code" class="text-amber-300 tracking-widest font-black">----</span></div>
+    </header>
+
+    <!-- Étape 1 : Création de l'équipe (1 téléphone par équipe) -->
+    <div id="player-setup-view" class="glass rounded-3xl p-5 flex flex-col gap-4 shadow-2xl">
+      <div>
+        <h1 class="text-2xl font-black gold-gradient">Créer mon équipe</h1>
+        <p class="text-xs text-slate-400 mt-1">1 téléphone par équipe. Le chef d'équipe peut indiquer tous les membres ci-dessous.</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Nom de l'équipe</label>
+        <input id="player-team-name" type="text" maxlength="24" placeholder="Ex: Les Rois du Blind Test"
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Emoji</label>
+        <div id="player-emoji-picker" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Membres de l'équipe (chef + coéquipiers)</label>
+        <div class="flex gap-2 mb-2">
+          <input id="player-setup-member-input" type="text" maxlength="20" placeholder="Prénom d'un membre…"
+            class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          <button onclick="window.app.addSetupMember()" class="px-4 py-2 rounded-xl bg-indigo-500 text-white font-bold text-xs">+ Ajouter</button>
+        </div>
+        <div id="player-setup-members-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <button onclick="window.app.createAndJoinTeam()"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-400 text-slate-950 font-black text-base shadow-lg">
+        🚀 Entrer dans le jeu
+      </button>
+    </div>
+
+    <!-- Étape 2 : Jeu en direct (Buzzer + Membres) -->
+    <div id="player-game-view" class="hidden flex-col gap-4 flex-1">
+      <div class="glass rounded-3xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="player-team-emoji" class="text-3xl">🎉</div>
+          <div class="min-w-0">
+            <div id="player-team-name-display" class="font-black text-base truncate">Mon Équipe</div>
+            <div id="player-team-members-summary" class="text-[11px] text-slate-400 truncate">Chef d'équipe</div>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-[10px] text-slate-400 uppercase font-bold">Score</div>
+          <div id="player-team-score" class="text-2xl font-black text-amber-300">0</div>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-6 flex flex-col items-center justify-center flex-1 text-center gap-4">
+        <div id="player-round-info" class="text-xs font-bold text-slate-400 uppercase tracking-wider">Manche 1 • Morceau 1/15</div>
+
+        <button id="player-buzz-btn" onclick="window.app.buzz()"
+          class="buzz-btn w-56 h-56 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 text-slate-950 font-black text-3xl shadow-2xl border-4 border-amber-200 flex flex-col items-center justify-center gap-1">
+          <span>🔔</span>
+          <span>BUZZ</span>
+        </button>
+
+        <p id="player-buzz-hint" class="text-sm font-semibold text-slate-300">Prépare-toi !</p>
+      </div>
+
+      <!-- Gestion des membres pendant la partie -->
+      <div class="glass rounded-3xl p-4">
+        <div class="text-xs font-bold text-slate-300 mb-2">👥 Gérer les membres de l'équipe</div>
+        <div class="flex gap-2 mb-2">
+          <input id="player-live-member-input" type="text" maxlength="20" placeholder="Ajouter un membre…"
+            class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <button onclick="window.app.addLiveMember()" class="px-3 py-2 rounded-xl bg-indigo-500 text-white text-xs font-bold">+</button>
+        </div>
+        <div id="player-live-members-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCRIPT PRINCIPAL ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ---------------------------------------------------------
+    // 1. DONNÉES : 6 MANCHES × 15 MORCEAUX (90 TITRES)
+    // ---------------------------------------------------------
+    const ROUNDS = [
+      {
+        id: 'decades', name: 'Decades', emoji: '🕰️',
+        tracks: [
+          { title: 'Billie Jean', artist: 'Michael Jackson', year: 1982 },
+          { title: 'Vogue', artist: 'Madonna', year: 1990 },
+          { title: 'Toxic', artist: 'Britney Spears', year: 2003 },
+          { title: 'Uptown Funk', artist: 'Mark Ronson ft. Bruno Mars', year: 2014 },
+          { title: 'Take On Me', artist: 'a-ha', year: 1985 },
+          { title: 'Wannabe', artist: 'Spice Girls', year: 1996 },
+          { title: 'Crazy in Love', artist: 'Beyoncé', year: 2003 },
+          { title: 'Blinding Lights', artist: 'The Weeknd', year: 2019 },
+          { title: 'As It Was', artist: 'Harry Styles', year: 2022 },
+          { title: 'Blue Monday', artist: 'New Order', year: 1983 },
+          { title: 'Smells Like Teen Spirit', artist: 'Nirvana', year: 1991 },
+          { title: 'Hey Ya!', artist: 'Outkast', year: 2003 },
+          { title: 'Shape of You', artist: 'Ed Sheeran', year: 2017 },
+          { title: 'Girls Just Want to Have Fun', artist: 'Cyndi Lauper', year: 1983 },
+          { title: 'Espresso', artist: 'Sabrina Carpenter', year: 2024 }
+        ]
+      },
+      {
+        id: 'fr', name: 'FR', emoji: '🇫🇷',
+        tracks: [
+          { title: 'Les Lacs du Connemara', artist: 'Michel Sardou', year: 1981 },
+          { title: 'Alors on danse', artist: 'Stromae', year: 2009 },
+          { title: 'La Seine', artist: 'Vanessa Paradis & -M-', year: 2011 },
+          { title: 'Sapés comme jamais', artist: 'Gims', year: 2015 },
+          { title: 'Mistral gagnant', artist: 'Renaud', year: 1985 },
+          { title: 'Dernière danse', artist: 'Indila', year: 2013 },
+          { title: 'Papaoutai', artist: 'Stromae', year: 2013 },
+          { title: 'L’envie', artist: 'Johnny Hallyday', year: 1986 },
+          { title: 'Désenchantée', artist: 'Mylène Farmer', year: 1991 },
+          { title: 'Bande organisée', artist: '13 Organisé', year: 2020 },
+          { title: 'La tribu de Dana', artist: 'Manau', year: 1998 },
+          { title: 'Je te promets', artist: 'Johnny Hallyday', year: 1986 },
+          { title: 'Balance ton quoi', artist: 'Angèle', year: 2018 },
+          { title: 'Confessions nocturnes', artist: 'Diam’s & Vitaa', year: 2006 },
+          { title: 'Fever', artist: 'Dua Lipa & Angèle', year: 2020 }
+        ]
+      },
+      {
+        id: 'movies', name: 'Movies', emoji: '🎬',
+        tracks: [
+          { title: 'My Heart Will Go On (Titanic)', artist: 'Céline Dion', year: 1997 },
+          { title: 'Eye of the Tiger (Rocky III)', artist: 'Survivor', year: 1982 },
+          { title: 'Ghostbusters', artist: 'Ray Parker Jr.', year: 1984 },
+          { title: 'Misirlou (Pulp Fiction)', artist: 'Dick Dale', year: 1994 },
+          { title: 'He’s a Pirate (Pirates des Caraïbes)', artist: 'Hans Zimmer', year: 2003 },
+          { title: 'Imperial March (Star Wars)', artist: 'John Williams', year: 1980 },
+          { title: 'Skyfall', artist: 'Adele', year: 2012 },
+          { title: 'Shallow (A Star Is Born)', artist: 'Lady Gaga & Bradley Cooper', year: 2018 },
+          { title: 'Lose Yourself (8 Mile)', artist: 'Eminem', year: 2002 },
+          { title: 'The Power of Love (Retour vers le futur)', artist: 'Huey Lewis & The News', year: 1985 },
+          { title: 'Time (Inception)', artist: 'Hans Zimmer', year: 2010 },
+          { title: 'Hedwig’s Theme (Harry Potter)', artist: 'John Williams', year: 2001 },
+          { title: 'Men in Black', artist: 'Will Smith', year: 1997 },
+          { title: 'Footloose', artist: 'Kenny Loggins', year: 1984 },
+          { title: 'Nightcall (Drive)', artist: 'Kavinsky', year: 2010 }
+        ]
+      },
+      {
+        id: 'disney', name: 'Disney', emoji: '🏰',
+        tracks: [
+          { title: 'Libérée, délivrée (La Reine des Neiges)', artist: 'Anaïs Delva', year: 2013 },
+          { title: 'Hakuna Matata (Le Roi Lion)', artist: 'Disney', year: 1994 },
+          { title: 'Sous l’océan (La Petite Sirène)', artist: 'Henri Salvador', year: 1989 },
+          { title: 'Ce rêve bleu (Aladdin)', artist: 'Aladdin & Jasmine', year: 1992 },
+          { title: 'Je voudrais déjà être roi (Le Roi Lion)', artist: 'Disney', year: 1994 },
+          { title: 'Il en faut peu pour être heureux', artist: 'Le Livre de la Jungle', year: 1967 },
+          { title: 'Enfant de l’homme (Tarzan)', artist: 'Phil Collins', year: 1999 },
+          { title: 'Ne parlons pas de Bruno (Encanto)', artist: 'Disney', year: 2021 },
+          { title: 'Je te cherche (Raiponce)', artist: 'Disney', year: 2010 },
+          { title: 'Le bleu lumière (Vaiana)', artist: 'Cerise Calixte', year: 2016 },
+          { title: 'Comme un homme (Mulan)', artist: 'Disney', year: 1998 },
+          { title: 'Histoire éternelle (La Belle et la Bête)', artist: 'Disney', year: 1991 },
+          { title: 'Être un homme comme vous', artist: 'Le Livre de la Jungle', year: 1967 },
+          { title: 'Vers l’infini et au-delà (Toy Story)', artist: 'Randy Newman', year: 1995 },
+          { title: 'Un peu plus près des étoiles (La Princesse et la Grenouille)', artist: 'Disney', year: 2009 }
+        ]
+      },
+      {
+        id: 'covers', name: 'Covers', emoji: '🔄',
+        tracks: [
+          { title: 'The Sound of Silence (Disturbed)', artist: 'Orig. Simon & Garfunkel', year: 2015 },
+          { title: 'I Will Always Love You (Whitney Houston)', artist: 'Orig. Dolly Parton', year: 1992 },
+          { title: 'Smooth Criminal (Alien Ant Farm)', artist: 'Orig. Michael Jackson', year: 2001 },
+          { title: 'Hallelujah (Jeff Buckley)', artist: 'Orig. Leonard Cohen', year: 1994 },
+          { title: 'Tainted Love (Soft Cell)', artist: 'Orig. Gloria Jones', year: 1981 },
+          { title: 'Torn (Natalie Imbruglia)', artist: 'Orig. Ednaswap', year: 1997 },
+          { title: 'Respect (Aretha Franklin)', artist: 'Orig. Otis Redding', year: 1967 },
+          { title: 'Mad World (Gary Jules)', artist: 'Orig. Tears for Fears', year: 2001 },
+          { title: 'Zombie (Bad Wolves)', artist: 'Orig. The Cranberries', year: 2018 },
+          { title: 'Valerie (Amy Winehouse)', artist: 'Orig. The Zutons', year: 2007 },
+          { title: 'Nothing Compares 2 U (Sinéad O’Connor)', artist: 'Orig. Prince', year: 1990 },
+          { title: 'Fast Car (Luke Combs)', artist: 'Orig. Tracy Chapman', year: 2023 },
+          { title: 'I Love Rock ’n Roll (Joan Jett)', artist: 'Orig. The Arrows', year: 1981 },
+          { title: 'Hurt (Johnny Cash)', artist: 'Orig. Nine Inch Nails', year: 2002 },
+          { title: 'Beggin’ (Måneskin)', artist: 'Orig. The Four Seasons', year: 2017 }
+        ]
+      },
+      {
+        id: 'party', name: 'Party', emoji: '🪩',
+        tracks: [
+          { title: 'Dancing Queen', artist: 'ABBA', year: 1976 },
+          { title: 'Y.M.C.A.', artist: 'Village People', year: 1978 },
+          { title: 'Freed from Desire', artist: 'Gala', year: 1996 },
+          { title: 'Levels', artist: 'Avicii', year: 2011 },
+          { title: 'Happy New Year', artist: 'ABBA', year: 1980 },
+          { title: 'Gimme! Gimme! Gimme!', artist: 'ABBA', year: 1979 },
+          { title: 'I Gotta Feeling', artist: 'Black Eyed Peas', year: 2009 },
+          { title: 'Titanium', artist: 'David Guetta ft. Sia', year: 2011 },
+          { title: 'September', artist: 'Earth, Wind & Fire', year: 1978 },
+          { title: 'Macarena', artist: 'Los del Río', year: 1995 },
+          { title: 'Wake Me Up', artist: 'Avicii', year: 2013 },
+          { title: 'Can’t Stop the Feeling!', artist: 'Justin Timberlake', year: 2016 },
+          { title: 'I Wanna Dance with Somebody', artist: 'Whitney Houston', year: 1987 },
+          { title: 'Stayin’ Alive', artist: 'Bee Gees', year: 1977 },
+          { title: 'Don’t Stop Me Now', artist: 'Queen', year: 1978 }
+        ]
+      }
+    ];
+
+    const EMOJIS = ['🎉', '🔥', '🚀', '🦄', '🍾', '😎', '👑', '⚡', '🎸', '🦊', '🐼', '💎'];
+    const EXTRACT_SECONDS = 10;
+
+    // ---------------------------------------------------------
+    // 2. ÉTAT LOCAL & FIREBASE
+    // ---------------------------------------------------------
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'blind-test-ny-2026';
+    let fbApp = null, db = null, auth = null, currentUser = null;
+    let isFirebaseReady = false;
+    let unsubRoom = null, unsubTeams = null;
+    let audioStopTimer = null;
+    let countdownInterval = null;
+
+    const local = {
+      role: 'home',
+      roomCode: '',
+      room: null,
+      teams: [],
+      myTeamId: null,
+      mjTeamId: 'team_mj',
+      selectedEmoji: '🎉',
+      setupMembers: [],
+      mjNoSpoil: true,
+      lastQrCode: ''
+    };
+
+    const roomDocRef = (code) => doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+    const teamsColRef = (code) => collection(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'teams');
+    const teamDocRef = (code, id) => doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'teams', id);
+
+    // ---------------------------------------------------------
+    // 3. UTILITAIRES (TOAST, SON, CONFETTIS, DEEZER JSONP)
+    // ---------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-white',
+        success: 'bg-emerald-900/95 border-emerald-400 text-emerald-100',
+        warning: 'bg-amber-900/95 border-amber-400 text-amber-100',
+        error: 'bg-rose-900/95 border-rose-400 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-xl ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    function playSound(kind = 'beep') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+        if (kind === 'buzz') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+          gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.22);
+        } else if (kind === 'correct') {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now + 0.08); osc.frequency.setValueAtTime(784, now + 0.16);
+          gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now); osc.stop(now + 0.35);
+        } else if (kind === 'wrong') {
+          osc.type = 'square'; osc.frequency.setValueAtTime(180, now); osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+          gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.28);
+        } else {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(660, now);
+          gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+        }
+      } catch (_) {}
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.5,
+        r: 4 + Math.random() * 6,
+        c: ['#fde047', '#fb7185', '#34d399', '#818cf8', '#f59e0b'][Math.floor(Math.random() * 5)],
+        vy: 2 + Math.random() * 4,
+        vx: -2 + Math.random() * 4
+      }));
+      let frames = 0;
+      const loop = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach((p) => {
+          p.x += p.vx; p.y += p.vy;
+          ctx.fillStyle = p.c;
+          ctx.fillRect(p.x, p.y, p.r, p.r * 0.6);
+        });
+        if (++frames < 180) requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+      loop();
+    }
+
+    function fetchDeezerPreview(query) {
+      return new Promise((resolve) => {
+        const cbName = 'dz_cb_' + Math.random().toString(36).slice(2, 9);
+        const script = document.createElement('script');
+        const timeout = setTimeout(() => {
+          delete window[cbName];
+          script.remove();
+          resolve(null);
+        }, 5000);
+        window[cbName] = (res) => {
+          clearTimeout(timeout);
+          delete window[cbName];
+          script.remove();
+          const first = res?.data?.[0];
+          resolve(first ? { preview: first.preview, link: first.link } : null);
+        };
+        script.src = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&output=jsonp&callback=${cbName}`;
+        script.onerror = () => { clearTimeout(timeout); delete window[cbName]; script.remove(); resolve(null); };
+        document.body.appendChild(script);
+      });
+    }
+
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function renderQRCode(elId, code, size = 112) {
+      const el = document.getElementById(elId);
+      if (!el || typeof QRCode === 'undefined') return;
+      el.innerHTML = '';
+      const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}&role=player`;
+      new QRCode(el, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // ---------------------------------------------------------
+    // 4. INITIALISATION FIREBASE
+    // ---------------------------------------------------------
+    // Pour GitHub Pages : configuration Firebase Web du projet blind-test-nouvel-an
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAdQ8WBUxCRwFAZlRaSTKggqWQiyeBEZf0",
+      authDomain: "blind-test-nouvel-an.firebaseapp.com",
+      projectId: "blind-test-nouvel-an",
+      storageBucket: "blind-test-nouvel-an.firebasestorage.app",
+      messagingSenderId: "305210756980",
+      appId: "1:305210756980:web:7b2218baf1760339d52621"
+    };
+
+    async function initFirebase() {
+      const statusEl = document.getElementById('firebase-status');
+      try {
+        const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : DEFAULT_FIREBASE_CONFIG;
+        if (!rawConfig) {
+          if (statusEl) statusEl.textContent = '⚠️ Mode aperçu local : ajoute ta config Firebase dans DEFAULT_FIREBASE_CONFIG pour GitHub Pages.';
+          return;
+        }
+        const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+        fbApp = initializeApp(firebaseConfig);
+        db = getFirestore(fbApp);
+        auth = getAuth(fbApp);
+
+        const customToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        if (customToken) await signInWithCustomToken(auth, customToken);
+        else await signInAnonymously(auth);
+
+        currentUser = auth.currentUser;
+        isFirebaseReady = Boolean(currentUser);
+        if (statusEl) statusEl.textContent = isFirebaseReady ? '✅ Synchronisation temps réel connectée' : '⚠️ Connexion anonyme en attente';
+      } catch (err) {
+        console.error('initFirebase error:', err);
+        if (statusEl) statusEl.textContent = '❌ Erreur de connexion temps réel : ' + (err?.message || '');
+      }
+    }
+
+    function subscribeRoom(code) {
+      if (!db || !currentUser || !code) return;
+      if (unsubRoom) { try { unsubRoom(); } catch (_) {} }
+      if (unsubTeams) { try { unsubTeams(); } catch (_) {} }
+
+      unsubRoom = onSnapshot(roomDocRef(code), (snap) => {
+        if (!snap.exists()) return;
+        const prevStatus = local.room?.status;
+        local.room = snap.data();
+        if (prevStatus !== 'finished' && local.room.status === 'finished') {
+          launchConfetti();
+          playSound('correct');
+        }
+        renderAll();
+      }, (err) => {
+        console.error('Room snapshot error:', err);
+      });
+
+      unsubTeams = onSnapshot(teamsColRef(code), (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+        local.teams = list;
+        renderAll();
+      }, (err) => {
+        console.error('Teams snapshot error:', err);
+      });
+    }
+
+    function createInitialRoomData(code, mjTeamName) {
+      return {
+        code,
+        status: 'playing',
+        roundIdx: 0,
+        trackIdx: 0,
+        buzzerOpen: false,
+        buzzedTeamId: null,
+        buzzedTeamName: null,
+        buzzedAnswer: '',
+        lastBuzzTeamId: null,
+        revealed: false,
+        timerSeconds: EXTRACT_SECONDS,
+        mjTeamId: 'team_mj',
+        mjTeamName,
+        updatedAt: Date.now()
+      };
+    }
+
+    // ---------------------------------------------------------
+    // 5. RENDU DES 4 ÉCRANS
+    // ---------------------------------------------------------
+    function renderAll() {
+      ['screen-home', 'screen-tv', 'screen-mj', 'screen-player'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      });
+
+      if (local.role === 'home') {
+        document.getElementById('screen-home')?.classList.remove('hidden');
+      } else if (local.role === 'tv') {
+        const el = document.getElementById('screen-tv');
+        el?.classList.remove('hidden');
+        el?.classList.add('flex');
+        renderTV();
+      } else if (local.role === 'mj') {
+        document.getElementById('screen-mj')?.classList.remove('hidden');
+        renderMJ();
+      } else if (local.role === 'player') {
+        const el = document.getElementById('screen-player');
+        el?.classList.remove('hidden');
+        el?.classList.add('flex');
+        renderPlayer();
+      }
+    }
+
+    function renderTV() {
+      const r = local.room;
+      if (!r) return;
+      const round = ROUNDS[r.roundIdx] || ROUNDS[0];
+      const track = round.tracks[r.trackIdx] || round.tracks[0];
+
+      document.getElementById('tv-room-code').textContent = r.code;
+      document.getElementById('tv-round-label').textContent = `Manche ${r.roundIdx + 1} • ${round.emoji} ${round.name}`;
+      document.getElementById('tv-track-number').textContent = `Morceau ${r.trackIdx + 1} / ${round.tracks.length}`;
+      document.getElementById('tv-timer').textContent = String(r.timerSeconds ?? EXTRACT_SECONDS);
+      document.getElementById('tv-timer-bar').style.width = `${Math.max(0, Math.min(100, ((r.timerSeconds ?? EXTRACT_SECONDS) / EXTRACT_SECONDS) * 100))}%`;
+
+      if (local.lastQrCode !== 'tv_' + r.code) {
+        local.lastQrCode = 'tv_' + r.code;
+        renderQRCode('tv-qrcode', r.code, 112);
+      }
+
+      const buzzStatus = document.getElementById('tv-buzzer-status');
+      const buzzBanner = document.getElementById('tv-buzz-banner');
+      if (r.buzzedTeamId) {
+        buzzStatus.textContent = 'BUZZ ACTIF !';
+        buzzStatus.className = 'px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black';
+        buzzBanner.innerHTML = `<div class="text-xs uppercase tracking-widest text-amber-300 font-bold">Main à l'équipe</div>
+          <div class="text-2xl sm:text-3xl font-black text-white mt-0.5">${escapeHtml(r.buzzedTeamName)}</div>
+          ${r.buzzedAnswer ? `<div class="text-sm text-amber-200 mt-1">Réponse : « ${escapeHtml(r.buzzedAnswer)} »</div>` : ''}`;
+        buzzBanner.classList.add('pulse-ring');
+      } else if (r.buzzerOpen) {
+        buzzStatus.textContent = '🟢 Buzzer ouvert';
+        buzzStatus.className = 'px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        buzzBanner.innerHTML = `<p class="text-emerald-300 font-bold text-base">Buzzer ouvert ! Qui sera le plus rapide ?</p>`;
+        buzzBanner.classList.remove('pulse-ring');
+      } else {
+        buzzStatus.textContent = '🔒 Buzzer fermé';
+        buzzStatus.className = 'px-3 py-1 rounded-full bg-slate-800 text-slate-300';
+        buzzBanner.innerHTML = `<p class="text-slate-400 text-sm">En attente du prochain extrait…</p>`;
+        buzzBanner.classList.remove('pulse-ring');
+      }
+
+      const revealBox = document.getElementById('tv-reveal-box');
+      if (r.revealed) {
+        revealBox.classList.remove('hidden');
+        document.getElementById('tv-reveal-title').textContent = track.title;
+        document.getElementById('tv-reveal-artist').textContent = `${track.artist} (${track.year})`;
+      } else {
+        revealBox.classList.add('hidden');
+      }
+
+      document.getElementById('tv-team-count').textContent = `${local.teams.length} équipe${local.teams.length > 1 ? 's' : ''}`;
+      document.getElementById('tv-scoreboard').innerHTML = local.teams.map((t, idx) => {
+        const isLocked = r.lastBuzzTeamId === t.id && !r.buzzedTeamId;
+        return `<div class="rounded-2xl p-3 bg-slate-900/75 border ${isLocked ? 'border-amber-400/40' : 'border-slate-700/60'} flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 text-center font-black ${idx === 0 ? 'text-amber-300' : 'text-slate-400'}">${idx + 1}</span>
+            <span class="text-xl">${escapeHtml(t.emoji || '🎉')}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm truncate">${escapeHtml(t.name)}</div>
+              <div class="text-[10px] text-slate-400 truncate">${isLocked ? '⏳ En attente d’une autre équipe' : escapeHtml((t.members || []).join(', ') || '1 équipe')}</div>
+            </div>
+          </div>
+          <span class="text-xl font-black text-amber-300 shrink-0">${t.score || 0}</span>
+        </div>`;
+      }).join('') || `<p class="text-xs text-slate-500 text-center py-4">Scannez le QR code pour apparaître ici !</p>`;
+
+      const podiumOverlay = document.getElementById('tv-podium-overlay');
+      if (r.status === 'finished') {
+        podiumOverlay.classList.remove('hidden');
+        document.getElementById('tv-podium-list').innerHTML = local.teams.slice(0, 5).map((t, i) => `
+          <div class="flex items-center justify-between rounded-2xl px-4 py-3 ${i === 0 ? 'bg-amber-400/20 border border-amber-400' : 'bg-slate-800/80'}">
+            <span class="font-black text-lg">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1} ${escapeHtml(t.emoji || '')} ${escapeHtml(t.name)}</span>
+            <span class="font-black text-xl text-amber-300">${t.score || 0} pts</span>
+          </div>`).join('');
+      } else {
+        podiumOverlay.classList.add('hidden');
+      }
+    }
+
+    function renderMJ() {
+      const r = local.room;
+      if (!r) return;
+      const round = ROUNDS[r.roundIdx] || ROUNDS[0];
+      const track = round.tracks[r.trackIdx] || round.tracks[0];
+
+      const mjRoomCodeEl = document.getElementById('mj-room-code');
+      if (mjRoomCodeEl) mjRoomCodeEl.textContent = r.code;
+      const mjRoomCodeBigEl = document.getElementById('mj-room-code-big');
+      if (mjRoomCodeBigEl) mjRoomCodeBigEl.textContent = r.code;
+      const mjTrackBadgeEl = document.getElementById('mj-current-track-badge');
+      if (mjTrackBadgeEl) mjTrackBadgeEl.textContent = `Morceau ${r.trackIdx + 1} / ${round.tracks.length}`;
+
+      if (local.lastQrCode !== 'mj_' + r.code) {
+        local.lastQrCode = 'mj_' + r.code;
+        renderQRCode('mj-qrcode', r.code, 96);
+      }
+
+      const noSpoilBtn = document.getElementById('mj-nospoil-btn');
+      if (noSpoilBtn) {
+        noSpoilBtn.textContent = local.mjNoSpoil ? '🙈 Titres masqués (ON)' : '👁️ Titres visibles (OFF)';
+      }
+
+      const hideTitle = local.mjNoSpoil && !r.revealed;
+      const mjTrackDisplayEl = document.getElementById('mj-track-display');
+      if (mjTrackDisplayEl) {
+        mjTrackDisplayEl.textContent = hideTitle
+          ? `Morceau #${r.trackIdx + 1} — Titre masqué (mode MJ joueur)`
+          : `${track.title} — ${track.artist} (${track.year})`;
+      }
+
+      const deezerLink = document.getElementById('mj-deezer-link');
+      if (!hideTitle) {
+        deezerLink.classList.remove('hidden');
+        deezerLink.href = `https://www.deezer.com/search/${encodeURIComponent(track.title + ' ' + track.artist)}`;
+      } else {
+        deezerLink.classList.add('hidden');
+      }
+
+      const buzzToggle = document.getElementById('mj-buzz-toggle-btn');
+      buzzToggle.textContent = r.buzzerOpen ? '🔒 Fermer Buzzer' : '🔔 Ouvrir Buzzer';
+      buzzToggle.className = r.buzzerOpen
+        ? 'px-4 py-3.5 rounded-2xl bg-rose-500 text-white font-black text-sm'
+        : 'px-4 py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm';
+
+      // MJ Team name input sync
+      const mjNameEl = document.getElementById('mj-team-name-input');
+      if (mjNameEl && document.activeElement !== mjNameEl) {
+        mjNameEl.value = r.mjTeamName || 'Équipe MJ';
+      }
+
+      // Tabs manches
+      document.getElementById('mj-rounds-tabs').innerHTML = ROUNDS.map((rd, idx) => `
+        <button onclick="window.app.selectRound(${idx})"
+          class="px-2 py-2 rounded-xl text-xs font-bold transition ${idx === r.roundIdx ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">
+          ${rd.emoji} ${rd.name}
+        </button>`).join('');
+
+      // Grille 15 morceaux
+      document.getElementById('mj-tracks-grid').innerHTML = round.tracks.map((tr, idx) => `
+        <button onclick="window.app.selectTrack(${idx})"
+          class="px-2 py-2.5 rounded-xl text-xs font-bold truncate transition ${idx === r.trackIdx ? 'bg-indigo-500 text-white ring-2 ring-amber-300' : 'bg-slate-800/90 hover:bg-slate-700 text-slate-300'}">
+          ${hideTitle ? `🎵 #${idx + 1}` : `${idx + 1}. ${escapeHtml(tr.title)}`}
+        </button>`).join('');
+
+      // Buzz content
+      const buzzContent = document.getElementById('mj-buzz-content');
+      if (r.buzzedTeamId) {
+        buzzContent.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-base font-black text-amber-300">${escapeHtml(r.buzzedTeamName)} a buzzé !</div>
+            ${r.buzzedAnswer ? `<div class="text-xs text-slate-200 mt-0.5">Réponse écrite : « ${escapeHtml(r.buzzedAnswer)} »</div>` : ''}
+          </div>
+          <div class="flex gap-2">
+            <button onclick="window.app.validateBuzz(true)" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">✅ Bonne (+1)</button>
+            <button onclick="window.app.validateBuzz(false)" class="px-4 py-2 rounded-xl bg-rose-500 text-white font-black text-xs">❌ Fausse</button>
+          </div>
+        </div>`;
+      } else {
+        buzzContent.innerHTML = `<span class="text-slate-400">Aucune équipe n'a buzzé. ${r.lastBuzzTeamId ? 'Anti-rebuzz actif sur la dernière équipe.' : ''}</span>`;
+      }
+
+      // Scoreboard MJ
+      document.getElementById('mj-scoreboard').innerHTML = local.teams.map((t) => {
+        const locked = r.lastBuzzTeamId === t.id && !r.buzzedTeamId;
+        return `<div class="rounded-2xl p-2.5 bg-slate-900/80 border ${locked ? 'border-amber-400/40' : 'border-slate-700/60'} flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-xs truncate">${escapeHtml(t.emoji || '🎉')} ${escapeHtml(t.name)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${locked ? '⏳ Anti-rebuzz' : escapeHtml((t.members || []).join(', '))}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="window.app.adjustTeamScore('${t.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-800 text-xs font-bold">-</button>
+            <span class="w-6 text-center font-black text-amber-300 text-sm">${t.score || 0}</span>
+            <button onclick="window.app.adjustTeamScore('${t.id}', 1)" class="w-6 h-6 rounded-lg bg-slate-800 text-xs font-bold">+</button>
+          </div>
+        </div>`;
+      }).join('') || `<p class="text-xs text-slate-500">En attente des équipes…</p>`;
+    }
+
+    function renderPlayer() {
+      const r = local.room;
+      document.getElementById('player-room-code').textContent = local.roomCode || '----';
+
+      const setupView = document.getElementById('player-setup-view');
+      const gameView = document.getElementById('player-game-view');
+
+      if (!local.myTeamId) {
+        setupView.classList.remove('hidden');
+        gameView.classList.add('hidden');
+        gameView.classList.remove('flex');
+        document.getElementById('player-emoji-picker').innerHTML = EMOJIS.map((em) => `
+          <button onclick="window.app.selectEmoji('${em}')"
+            class="w-10 h-10 rounded-xl text-xl flex items-center justify-center ${local.selectedEmoji === em ? 'bg-amber-400/30 ring-2 ring-amber-400' : 'bg-slate-800'}">${em}</button>`).join('');
+        document.getElementById('player-setup-members-list').innerHTML = local.setupMembers.map((m, i) => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-200 text-xs font-semibold">
+            ${escapeHtml(m)} <button onclick="window.app.removeSetupMember(${i})" class="text-rose-300 font-black">×</button>
+          </span>`).join('');
+        return;
+      }
+
+      setupView.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      gameView.classList.add('flex');
+
+      const myTeam = local.teams.find((t) => t.id === local.myTeamId);
+      if (myTeam) {
+        document.getElementById('player-team-emoji').textContent = myTeam.emoji || '🎉';
+        document.getElementById('player-team-name-display').textContent = myTeam.name;
+        document.getElementById('player-team-score').textContent = String(myTeam.score || 0);
+        document.getElementById('player-team-members-summary').textContent = (myTeam.members || []).join(', ') || 'Chef d’équipe';
+        document.getElementById('player-live-members-list').innerHTML = (myTeam.members || []).map((m, i) => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 text-xs">
+            ${escapeHtml(m)} <button onclick="window.app.removeLiveMember(${i})" class="text-rose-400 font-black">×</button>
+          </span>`).join('');
+      }
+
+      if (!r) return;
+      const round = ROUNDS[r.roundIdx] || ROUNDS[0];
+      document.getElementById('player-round-info').textContent = `Manche ${r.roundIdx + 1} • ${round.name} • #${r.trackIdx + 1}/15`;
+
+      const btn = document.getElementById('player-buzz-btn');
+      const hint = document.getElementById('player-buzz-hint');
+      const isAntiRebuzzBlocked = r.lastBuzzTeamId === local.myTeamId && !r.buzzedTeamId;
+
+      if (r.buzzedTeamId === local.myTeamId) {
+        btn.disabled = true;
+        btn.className = 'buzz-btn w-56 h-56 rounded-full bg-emerald-500 text-slate-950 font-black text-2xl border-4 border-emerald-200 flex flex-col items-center justify-center';
+        btn.innerHTML = '<span>🎤</span><span>À TOI !</span>';
+        hint.textContent = 'Donne ta réponse à voix haute !';
+      } else if (r.buzzedTeamId) {
+        btn.disabled = true;
+        btn.className = 'buzz-btn w-56 h-56 rounded-full bg-slate-700 text-slate-400 font-black text-xl border-4 border-slate-600 flex flex-col items-center justify-center opacity-70';
+        btn.innerHTML = '<span>⛔</span><span>VERROUILLÉ</span>';
+        hint.textContent = `${r.buzzedTeamName} a déjà buzzé.`;
+      } else if (isAntiRebuzzBlocked) {
+        btn.disabled = true;
+        btn.className = 'buzz-btn w-56 h-56 rounded-full bg-slate-800 text-amber-300 font-black text-xl border-4 border-amber-400/50 flex flex-col items-center justify-center opacity-80';
+        btn.innerHTML = '<span>⏳</span><span>EN ATTENTE</span>';
+        hint.textContent = 'Une autre équipe doit buzzer avant que tu puisses rebuzzer.';
+      } else if (r.buzzerOpen) {
+        btn.disabled = false;
+        btn.className = 'buzz-btn pulse-ring w-56 h-56 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 text-slate-950 font-black text-3xl shadow-2xl border-4 border-amber-200 flex flex-col items-center justify-center gap-1';
+        btn.innerHTML = '<span>🔔</span><span>BUZZ</span>';
+        hint.textContent = 'Tape vite pour prendre la main !';
+      } else {
+        btn.disabled = true;
+        btn.className = 'buzz-btn w-56 h-56 rounded-full bg-slate-800 text-slate-400 font-black text-xl border-4 border-slate-700 flex flex-col items-center justify-center';
+        btn.innerHTML = '<span>🔒</span><span>FERMÉ</span>';
+        hint.textContent = 'Attends que le MJ lance l’extrait.';
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. ACTIONS PUBLIQUES (window.app)
+    // ---------------------------------------------------------
+    window.app = {
+      goHome() {
+        local.role = 'home';
+        renderAll();
+      },
+      async createRoom(asMJ = true) {
+        if (!isFirebaseReady) await initFirebase();
+        if (!isFirebaseReady) return showToast('Connexion Firebase requise pour créer une salle.', 'error');
+        const mjTeamName = (document.getElementById('home-mj-team-name')?.value || 'Équipe MJ').trim() || 'Équipe MJ';
+        const code = generateCode();
+        const data = createInitialRoomData(code, mjTeamName);
+        await setDoc(roomDocRef(code), data);
+        await setDoc(teamDocRef(code, 'team_mj'), {
+          name: mjTeamName, emoji: '🎙️', members: ['MJ'], score: 0, createdAt: Date.now()
+        });
+        local.roomCode = code;
+        local.room = data;
+        local.role = asMJ ? 'mj' : 'tv';
+        subscribeRoom(code);
+        renderAll();
+        showToast(`Salle ${code} créée !`, 'success');
+      },
+      async joinRoomByCode(role = 'player') {
+        const inputId = role === 'tv' ? 'home-tv-code' : 'home-code-input';
+        const code = (document.getElementById(inputId)?.value || '').trim().toUpperCase();
+        if (code.length < 3) return showToast('Entre un code de salle valide.', 'warning');
+        if (!isFirebaseReady) await initFirebase();
+        if (!isFirebaseReady) return showToast('Connexion temps réel impossible.', 'error');
+        const snap = await getDoc(roomDocRef(code));
+        if (!snap.exists()) return showToast(`Aucune salle trouvée pour ${code}.`, 'error');
+        local.roomCode = code;
+        local.room = snap.data();
+        local.role = role;
+        subscribeRoom(code);
+        renderAll();
+      },
+      openTVPopup() {
+        if (!local.roomCode) return;
+        window.open(`${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(local.roomCode)}&role=tv`, '_blank');
+      },
+      openQRModal() {
+        if (!local.roomCode) return;
+        const modal = document.getElementById('qr-modal');
+        const codeEl = document.getElementById('qr-modal-code');
+        const infoEl = document.getElementById('qr-modal-url-info');
+        if (codeEl) codeEl.textContent = local.roomCode;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(local.roomCode)}&role=player`;
+        if (infoEl) {
+          const isLocalOrPreview = !joinUrl.startsWith('http') || joinUrl.includes('localhost') || joinUrl.includes('127.0.0.1') || window.location.protocol === 'blob:' || window.location.protocol === 'file:';
+          infoEl.innerHTML = isLocalOrPreview
+            ? `<span class="text-amber-300 font-bold">⚠️ Lien local/aperçu non accessible aux téléphones.</span><br>${escapeHtml(joinUrl)}`
+            : escapeHtml(joinUrl);
+        }
+        renderQRCode('qr-modal-canvas', local.roomCode, 280);
+        modal?.classList.remove('hidden');
+      },
+      copyJoinUrl() {
+        if (!local.roomCode) return;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(local.roomCode)}&role=player`;
+        const ta = document.createElement('textarea');
+        ta.value = joinUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Lien copié !', 'success'); } catch (_) { showToast('Impossible de copier.', 'error'); }
+        ta.remove();
+      },
+      closeQRModal() {
+        document.getElementById('qr-modal')?.classList.add('hidden');
+      },
+      toggleMjNoSpoil() {
+        local.mjNoSpoil = !local.mjNoSpoil;
+        renderMJ();
+      },
+      async selectRound(idx) {
+        if (!local.roomCode) return;
+        await updateDoc(roomDocRef(local.roomCode), {
+          roundIdx: idx, trackIdx: 0, buzzerOpen: false, buzzedTeamId: null, buzzedTeamName: null,
+          buzzedAnswer: '', lastBuzzTeamId: null, revealed: false, timerSeconds: EXTRACT_SECONDS
+        });
+      },
+      async selectTrack(idx) {
+        if (!local.roomCode) return;
+        await updateDoc(roomDocRef(local.roomCode), {
+          trackIdx: idx, buzzerOpen: false, buzzedTeamId: null, buzzedTeamName: null,
+          buzzedAnswer: '', lastBuzzTeamId: null, revealed: false, timerSeconds: EXTRACT_SECONDS
+        });
+      },
+      async nextTrack() {
+        const r = local.room; if (!r) return;
+        const round = ROUNDS[r.roundIdx];
+        if (r.trackIdx + 1 < round.tracks.length) await this.selectTrack(r.trackIdx + 1);
+        else if (r.roundIdx + 1 < ROUNDS.length) await this.selectRound(r.roundIdx + 1);
+      },
+      async prevTrack() {
+        const r = local.room; if (!r) return;
+        if (r.trackIdx > 0) await this.selectTrack(r.trackIdx - 1);
+      },
+      async playCurrentPreview() {
+        const r = local.room; if (!r) return;
+        const round = ROUNDS[r.roundIdx] || ROUNDS[0];
+        const track = round.tracks[r.trackIdx] || round.tracks[0];
+        const status = document.getElementById('mj-audio-status');
+        if (status) status.textContent = 'Recherche de l’extrait audio à l’aveugle…';
+        const res = await fetchDeezerPreview(`${track.title} ${track.artist}`);
+        if (!res || !res.preview) {
+          if (status) status.textContent = 'Extrait Deezer introuvable pour ce titre.';
+          return;
+        }
+        const audio = document.getElementById('blind-audio');
+        audio.src = res.preview;
+        audio.currentTime = 0;
+        try { await audio.play(); } catch (_) {}
+        if (status) status.textContent = '▶️ Lecture à l’aveugle en cours (10 secondes)…';
+
+        await updateDoc(roomDocRef(local.roomCode), { buzzerOpen: true, timerSeconds: EXTRACT_SECONDS, buzzedTeamId: null, buzzedTeamName: null, buzzedAnswer: '' });
+        clearTimeout(audioStopTimer);
+        clearInterval(countdownInterval);
+        let remaining = EXTRACT_SECONDS;
+        countdownInterval = setInterval(async () => {
+          remaining--;
+          if (remaining >= 0) {
+            await updateDoc(roomDocRef(local.roomCode), { timerSeconds: remaining });
+          }
+          if (remaining <= 0) {
+            clearInterval(countdownInterval);
+            this.stopPreview();
+          }
+        }, 1000);
+        audioStopTimer = setTimeout(() => this.stopPreview(), EXTRACT_SECONDS * 1000);
+      },
+      stopPreview() {
+        clearTimeout(audioStopTimer);
+        clearInterval(countdownInterval);
+        const audio = document.getElementById('blind-audio');
+        if (audio) { audio.pause(); audio.currentTime = 0; }
+        const status = document.getElementById('mj-audio-status');
+        if (status) status.textContent = 'Extrait arrêté.';
+      },
+      async toggleBuzzer() {
+        if (!local.room) return;
+        await updateDoc(roomDocRef(local.roomCode), { buzzerOpen: !local.room.buzzerOpen });
+      },
+      async liftAntiRebuzz() {
+        await updateDoc(roomDocRef(local.roomCode), { lastBuzzTeamId: null });
+        showToast('Anti-rebuzz levé pour toutes les équipes !', 'info');
+      },
+      async revealAnswer() {
+        await updateDoc(roomDocRef(local.roomCode), { revealed: true, buzzerOpen: false });
+      },
+      async saveMjTeamName() {
+        const name = (document.getElementById('mj-team-name-input')?.value || '').trim();
+        if (!name || !local.roomCode) return;
+        await updateDoc(roomDocRef(local.roomCode), { mjTeamName: name });
+        await setDoc(teamDocRef(local.roomCode, 'team_mj'), { name, emoji: '🎙️', members: ['MJ'] }, { merge: true });
+        showToast('Nom d’équipe MJ mis à jour !', 'success');
+      },
+      async buzzAsMJ() {
+        const r = local.room; if (!r) return;
+        if (!r.buzzerOpen || r.buzzedTeamId) return showToast('Le buzzer est fermé ou déjà pris.', 'warning');
+        if (r.lastBuzzTeamId === 'team_mj') return showToast('Anti-rebuzz : une autre équipe doit buzzer avant toi !', 'warning');
+        const ans = (document.getElementById('mj-answer-input')?.value || '').trim();
+        playSound('buzz');
+        await updateDoc(roomDocRef(local.roomCode), {
+          buzzedTeamId: 'team_mj',
+          buzzedTeamName: r.mjTeamName || 'Équipe MJ',
+          buzzedAnswer: ans,
+          lastBuzzTeamId: 'team_mj',
+          buzzerOpen: false
+        });
+      },
+      async validateBuzz(isCorrect) {
+        const r = local.room; if (!r || !r.buzzedTeamId) return;
+        if (isCorrect) {
+          playSound('correct');
+          await this.adjustTeamScore(r.buzzedTeamId, 1);
+          await updateDoc(roomDocRef(local.roomCode), { buzzedTeamId: null, buzzedTeamName: null, buzzedAnswer: '', buzzerOpen: false, revealed: true });
+        } else {
+          playSound('wrong');
+          await updateDoc(roomDocRef(local.roomCode), { buzzedTeamId: null, buzzedTeamName: null, buzzedAnswer: '', buzzerOpen: true });
+        }
+      },
+      async adjustTeamScore(teamId, delta) {
+        const t = local.teams.find((x) => x.id === teamId);
+        if (!t || !local.roomCode) return;
+        const next = Math.max(0, (t.score || 0) + delta);
+        await updateDoc(teamDocRef(local.roomCode, teamId), { score: next });
+      },
+      async finishGame() {
+        await updateDoc(roomDocRef(local.roomCode), { status: 'finished' });
+        launchConfetti();
+      },
+      async reopenGame() {
+        await updateDoc(roomDocRef(local.roomCode), { status: 'playing' });
+      },
+      selectEmoji(em) {
+        local.selectedEmoji = em;
+        renderPlayer();
+      },
+      addSetupMember() {
+        const inp = document.getElementById('player-setup-member-input');
+        const val = (inp?.value || '').trim();
+        if (!val) return;
+        if (!local.setupMembers.includes(val)) local.setupMembers.push(val);
+        inp.value = '';
+        renderPlayer();
+      },
+      removeSetupMember(idx) {
+        local.setupMembers.splice(idx, 1);
+        renderPlayer();
+      },
+      async createAndJoinTeam() {
+        const name = (document.getElementById('player-team-name')?.value || '').trim();
+        if (!name) return showToast('Choisis un nom pour ton équipe !', 'warning');
+        const pending = (document.getElementById('player-setup-member-input')?.value || '').trim();
+        if (pending && !local.setupMembers.includes(pending)) local.setupMembers.push(pending);
+        const id = 'team_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+        await setDoc(teamDocRef(local.roomCode, id), {
+          name, emoji: local.selectedEmoji, members: [...local.setupMembers], score: 0, createdAt: Date.now()
+        });
+        local.myTeamId = id;
+        local.setupMembers = [];
+        playSound('correct');
+        renderPlayer();
+      },
+      async addLiveMember() {
+        const inp = document.getElementById('player-live-member-input');
+        const val = (inp?.value || '').trim();
+        const myTeam = local.teams.find((t) => t.id === local.myTeamId);
+        if (!val || !myTeam) return;
+        const members = [...(myTeam.members || []), val];
+        inp.value = '';
+        await updateDoc(teamDocRef(local.roomCode, local.myTeamId), { members });
+      },
+      async removeLiveMember(idx) {
+        const myTeam = local.teams.find((t) => t.id === local.myTeamId);
+        if (!myTeam) return;
+        const members = (myTeam.members || []).filter((_, i) => i !== idx);
+        await updateDoc(teamDocRef(local.roomCode, local.myTeamId), { members });
+      },
+      async buzz() {
+        const r = local.room;
+        const myTeam = local.teams.find((t) => t.id === local.myTeamId);
+        if (!r || !myTeam || !r.buzzerOpen || r.buzzedTeamId) return;
+        if (r.lastBuzzTeamId === myTeam.id) return showToast('Une autre équipe doit buzzer avant !', 'warning');
+        playSound('buzz');
+        await updateDoc(roomDocRef(local.roomCode), {
+          buzzedTeamId: myTeam.id,
+          buzzedTeamName: `${myTeam.emoji || ''} ${myTeam.name}`.trim(),
+          buzzedAnswer: '',
+          lastBuzzTeamId: myTeam.id,
+          buzzerOpen: false
+        });
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 7. DÉMARRAGE
+    // ---------------------------------------------------------
+    (async function bootstrap() {
+      await initFirebase();
+      const params = new URLSearchParams(window.location.search);
+      const paramRoom = (params.get('room') || '').trim().toUpperCase();
+      const paramRole = (params.get('role') || '').trim().toLowerCase();
+      if (paramRoom) {
+        local.roomCode = paramRoom;
+        local.role = ['tv', 'mj', 'player'].includes(paramRole) ? paramRole : 'player';
+        if (isFirebaseReady) {
+          const snap = await getDoc(roomDocRef(paramRoom));
+          if (snap.exists()) local.room = snap.data();
+          subscribeRoom(paramRoom);
+        }
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
